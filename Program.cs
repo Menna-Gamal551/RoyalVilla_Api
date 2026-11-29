@@ -5,7 +5,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using RoyalVilla_Api.Data;
-using RoyalVilla_Api.Data.Models;
 using RoyalVillaDTO;
 using RoyalVilla_Api.Recervice;
 using Asp.Versioning;
@@ -17,6 +16,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 using Microsoft.AspNetCore.Identity;
 using RoyalVilla_Api.Services.IServices;
 using RoyalVilla_Api.Services;
+using RoyalVilla_Api.Models;
 
 
 namespace RoyalVilla_Api
@@ -33,6 +33,8 @@ namespace RoyalVilla_Api
             {
                 op.DefaultAuthenticateScheme=JwtBearerDefaults.AuthenticationScheme;
                 op.DefaultForbidScheme=JwtBearerDefaults.AuthenticationScheme;
+                op.DefaultChallengeScheme =
+                          JwtBearerDefaults.AuthenticationScheme;
                 op.DefaultScheme=JwtBearerDefaults.AuthenticationScheme;
             }).AddJwtBearer(op =>
             {
@@ -95,6 +97,7 @@ namespace RoyalVilla_Api
 
             builder.Services.AddScoped<IImageService, ImageService>();
             builder.Services.AddScoped<IAuthService, AuthService>();
+            builder.Services.AddScoped<ITokenService, TokenService>();
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddTransient<

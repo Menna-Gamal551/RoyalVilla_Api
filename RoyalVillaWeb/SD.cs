@@ -9,7 +9,8 @@
             PUT,
             DELETE,
         }
-        public const string SessionToken = "JWToken";
+        public const string SessionAccessToken = "JWToken";
+        public const string SessionRefreshToken = "RefreshToken";
         public const string CurrentAPIVersion = "V2";
         public static string APIBaseUrl { get; set; }
 

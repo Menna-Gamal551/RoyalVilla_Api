@@ -229,7 +229,38 @@ namespace RoyalVilla_Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("RoyalVilla_Api.Data.Models.User", b =>
+            modelBuilder.Entity("RoyalVilla_Api.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsValid")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JwtTokenId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RefreshTokenValue")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("RoyalVilla_Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -266,7 +297,7 @@ namespace RoyalVilla_Api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("RoyalVilla_Api.Data.Models.Villa", b =>
+            modelBuilder.Entity("RoyalVilla_Api.Models.Villa", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -366,7 +397,7 @@ namespace RoyalVilla_Api.Migrations
                         });
                 });
 
-            modelBuilder.Entity("RoyalVilla_Api.Data.Models.VillaAmenities", b =>
+            modelBuilder.Entity("RoyalVilla_Api.Models.VillaAmenities", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -398,7 +429,7 @@ namespace RoyalVilla_Api.Migrations
                     b.ToTable("villaAmenities");
                 });
 
-            modelBuilder.Entity("RoyalVilla_Api.Data.Models.ApplicationUser", b =>
+            modelBuilder.Entity("RoyalVilla_Api.Models.ApplicationUser", b =>
                 {
                     b.HasBaseType("Microsoft.AspNetCore.Identity.IdentityUser");
 
@@ -460,9 +491,9 @@ namespace RoyalVilla_Api.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("RoyalVilla_Api.Data.Models.VillaAmenities", b =>
+            modelBuilder.Entity("RoyalVilla_Api.Models.VillaAmenities", b =>
                 {
-                    b.HasOne("RoyalVilla_Api.Data.Models.Villa", "villa")
+                    b.HasOne("RoyalVilla_Api.Models.Villa", "villa")
                         .WithMany("Amenities")
                         .HasForeignKey("villaId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -471,7 +502,7 @@ namespace RoyalVilla_Api.Migrations
                     b.Navigation("villa");
                 });
 
-            modelBuilder.Entity("RoyalVilla_Api.Data.Models.Villa", b =>
+            modelBuilder.Entity("RoyalVilla_Api.Models.Villa", b =>
                 {
                     b.Navigation("Amenities");
                 });

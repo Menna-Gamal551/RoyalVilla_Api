@@ -10,11 +10,11 @@ namespace RoyalVillaWeb.Services
         private  const string APIEndPoint=$"api/{SD.CurrentAPIVersion}/villa";
 
 
-        public VillaService(IHttpClientFactory httpClient, IHttpContextAccessor httpContextAccessor) : base(httpClient, httpContextAccessor)
+        public VillaService(IHttpClientFactory httpClient, ITokenProvider tokenProvider,IHttpContextAccessor httpContextAccessor) : base(httpClient, tokenProvider, httpContextAccessor)
         {
  
         }
-
+            
         public Task<T?> CreateVillaAsync<T>(VillaCreateDTO villaCreateDTO)
         {
             var formData = villaCreateDTO.ToMultipartFormData();

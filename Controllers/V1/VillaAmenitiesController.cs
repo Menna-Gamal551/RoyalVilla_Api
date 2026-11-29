@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using System.Numerics;
 using RoyalVilla_Api.Data;
-using RoyalVilla_Api.Data.Models;
 using RoyalVillaDTO;
 using Asp.Versioning;
+using RoyalVilla_Api.Models;
 
 namespace RoyalVilla_Api.Controllers.V1
 {

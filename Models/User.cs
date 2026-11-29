@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace RoyalVilla_Api.Data.Models
+namespace RoyalVilla_Api.Models
 {
     public class User
     {
@@ -17,7 +17,7 @@ namespace RoyalVilla_Api.Data.Models
         public required string Password { get; set; }
         [Required]
         [MaxLength(50)]
-        public required string Role { get; set; }="Customer";
+        public required string Role { get; set; } = "Customer";
 
         public DateTime CreateDate { get; set; }
         public DateTime? UpdateDate { get; set; }

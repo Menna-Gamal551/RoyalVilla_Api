@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Routing.Constraints;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using RoyalVilla_Api.Data;
-using RoyalVilla_Api.Data.Models;
+using RoyalVilla_Api.Models;
 using RoyalVilla_Api.Services.IServices;
 using RoyalVillaDTO;
 using System.Text;
@@ -33,7 +33,7 @@ namespace RoyalVilla_Api.Controllers.V2
             _imageService=imageService;
         }
         [HttpGet]
-        // [Authorize(Roles ="Admin")]
+        [Authorize]
         //[Route("/Villa")]
         [ProducesResponseType(typeof(ApiResponse<VillaDTO>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetVilla([FromQuery]string? filterBy, [FromQuery] string? filterQuery, [FromQuery] string? sortBy
@@ -205,8 +205,8 @@ namespace RoyalVilla_Api.Controllers.V2
 
         }
         [HttpPut("{id:int}")]
-        //[Authorize(Roles = "Admin")]
-        [AllowAnonymous]
+        [Authorize(Roles = "Admin")]
+        //[AllowAnonymous]
         [Consumes("multipart/form-data")]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]

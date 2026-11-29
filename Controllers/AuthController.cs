@@ -56,11 +56,11 @@ namespace RoyalVilla_Api.Controllers
 
         }
         [HttpPost("Login")]
-        [ProducesResponseType(typeof(ApiResponse<LoginResponseDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<TokenDTO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
 
-        public async Task<ActionResult<ApiResponse<LoginResponseDTO>>> Login(LoginRequestDTO loginRequestDTO)
+        public async Task<ActionResult<ApiResponse<TokenDTO>>> Login(LoginRequestDTO loginRequestDTO)
         {
             try
             {
@@ -70,19 +70,54 @@ namespace RoyalVilla_Api.Controllers
                 }
                 
 
-                var loginResponse = await _authService.LoginAsync(loginRequestDTO);
-                if (loginResponse==null)
+                var TokenResponse = await _authService.LoginAsync(loginRequestDTO);
+                if (TokenResponse==null)
                 {
                     return BadRequest(ApiResponse<object>.BadRequest("Login Failed please check your cardentials"));
                 }
 
 
-                var response = ApiResponse<LoginResponseDTO>.Ok("User Login Successfully", loginResponse);
+                var response = ApiResponse<TokenDTO>.Ok("User Login Successfully", TokenResponse);
                 return Ok( response);
             }
             catch (Exception ex)
             {
                 var errorresponse = ApiResponse<Object>.Error(500, "An error occured while Login  ", ex.Message);
+
+                return StatusCode(500, errorresponse);
+            }
+
+
+        }
+        [HttpPost("Refresh-Token")]
+
+        [ProducesResponseType(typeof(ApiResponse<TokenDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]
+
+        public async Task<ActionResult<ApiResponse<TokenDTO>>> RefreshAccessToken(RefreshTokenRequestDTO refreshTokenRequestDTO)
+        {
+            try
+            {
+                if (refreshTokenRequestDTO == null||string.IsNullOrEmpty(refreshTokenRequestDTO.refreshToken))
+                {
+                    return BadRequest(ApiResponse<object>.BadRequest("refresh token is Required"));
+                }
+                var tokenResponse = await _authService.RefreshAccessTokenAsync(refreshTokenRequestDTO);
+                 if (tokenResponse==null)
+                {
+                    var errorResponse= ApiResponse<object>.Error(401,"Invalid or expired refresh token ,all your session have be terminated");
+                    return Unauthorized(errorResponse);
+                }
+
+
+                var response = ApiResponse<TokenDTO>.Ok("token refreshed Successfully", tokenResponse);
+                return Ok( response);
+            }
+            catch (Exception ex)
+            {
+                var errorresponse = ApiResponse<Object>.Error(500, "An error occured while token refresh  ", ex.Message);
 
                 return StatusCode(500, errorresponse);
             }

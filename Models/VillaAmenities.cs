@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace RoyalVilla_Api.Data.Models
+namespace RoyalVilla_Api.Models
 {
     public class VillaAmenities
     {

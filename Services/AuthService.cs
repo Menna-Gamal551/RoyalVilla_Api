@@ -6,12 +6,12 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using RoyalVilla_Api.Data;
-using RoyalVilla_Api.Data.Models;
 using RoyalVillaDTO;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi.Models;
 using Microsoft.VisualBasic;
 using RoyalVilla_Api.Services.IServices;
+using RoyalVilla_Api.Models;
 
 namespace RoyalVilla_Api.Recervice
 {
@@ -22,49 +22,57 @@ namespace RoyalVilla_Api.Recervice
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IConfiguration _configuration;
         private IMapper _mapper;
-        public AuthService(AppDbContext db, IMapper mapper, IConfiguration configuration, RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager)
+        private readonly ITokenService _tokenService;
+        public AuthService(AppDbContext db, IMapper mapper, IConfiguration configuration, RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager, ITokenService tokenService)
         {
             _db = db;
             _mapper =mapper;
             _configuration = configuration;
             _roleManager=roleManager;
             _userManager=userManager;
+            _tokenService=tokenService;
         }
 
         public async Task<bool> isEmailExsitAsync(string email)
         {
-           return await _db.ApplicationUsers.AnyAsync(e => e.Email.ToLower()==email.ToLower());
-           
+            return await _db.ApplicationUsers.AnyAsync(e => e.Email.ToLower()==email.ToLower());
+
         }
 
-        public async Task<LoginResponseDTO?> LoginAsync(LoginRequestDTO loginRequestDTO)
+        public async Task<TokenDTO?> LoginAsync(LoginRequestDTO loginRequestDTO)
         {
             try
             {
                 var user = await _db.ApplicationUsers.FirstOrDefaultAsync(e => e.Email==loginRequestDTO.Email);
-                if (user==null )
+                if (user==null)
                 {
                     return null;
                 }
-                var isValid=await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password);
+                var isValid = await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password);
                 if (!isValid)
                 {
                     return null;
                 }
-                 var token = await  GeneratejwtToken(user);
-                var roles  = await  _userManager.GetRolesAsync(user);
-                LoginResponseDTO loginResponseDTo= new LoginResponseDTO
+                var token = await _tokenService.GeneratejwtTokenAsync(user);
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var jwtToken = tokenHandler.ReadJwtToken(token);
+                var jwtTokenId = jwtToken.Claims.FirstOrDefault(c => c.Type==JwtRegisteredClaimNames.Jti).Value;
+                var refreshToken = await _tokenService.GenerateRefreshTokenAsync();
+                var refreshTokenExpriy = DateTime.UtcNow.AddMinutes(5);
+                await _tokenService.SaveRefreshTokenAsync(user.Id, jwtTokenId, refreshToken,refreshTokenExpriy);
+                TokenDTO TokenResponseDTo = new TokenDTO
                 {
-                    Token = token,
-                    userDTO = _mapper.Map<UserDTO>(user)
+                    AccessToken = token,
+                    RefreshToken = refreshToken,
+                    ExpiresAt  =jwtToken.ValidTo,
                 };
-                loginResponseDTo.userDTO.Role=roles.FirstOrDefault()??"Customer";
 
-                return loginResponseDTo;
+
+                return TokenResponseDTo;
 
             }
             catch (Exception ex)
-            { 
+            {
 
                 throw new InvalidOperationException($"Unexpected error occured durin user login", ex);
             }
@@ -88,16 +96,16 @@ namespace RoyalVilla_Api.Recervice
                     UserName=registerationRequestDTO.Email,
                     EmailConfirmed=true
                 };
-                var result= await _userManager.CreateAsync(user,registerationRequestDTO.Password);
+                var result = await _userManager.CreateAsync(user, registerationRequestDTO.Password);
                 if (!result.Succeeded)
                 {
                     var errors = string.Join(" , ", result.Errors.Select(e => e.Description));
                     throw new InvalidOperationException($"User registeration failed : {errors}");
                 }
-                var role = string.IsNullOrEmpty( registerationRequestDTO.Role) ? "Customer" : registerationRequestDTO.Role;
-                if(!await _roleManager.RoleExistsAsync(role))
-                { 
-                 await _roleManager.CreateAsync(new IdentityRole(role));
+                var role = string.IsNullOrEmpty(registerationRequestDTO.Role) ? "Customer" : registerationRequestDTO.Role;
+                if (!await _roleManager.RoleExistsAsync(role))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole(role));
                 }
                 await _userManager.AddToRoleAsync(user, role);
                 var userDto = _mapper.Map<UserDTO>(user);
@@ -106,32 +114,48 @@ namespace RoyalVilla_Api.Recervice
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException($"Unexpected error occured durin user registeration",ex);
+                throw new InvalidOperationException($"Unexpected error occured durin user registeration", ex);
             }
-            
+
         }
-        private async Task<string> GeneratejwtToken(ApplicationUser user)
+        public async Task<TokenDTO?> RefreshAccessTokenAsync(RefreshTokenRequestDTO refreshTokenRequestDTO)
         {
-            var key = Encoding.ASCII.GetBytes(_configuration.GetSection("jwtsettings")["secret"]);
-            var roles=await _userManager.GetRolesAsync(user);
-            var tokenDiscriptor = new SecurityTokenDescriptor
+            try
             {
-                Subject=new ClaimsIdentity(new[]
+                if(string.IsNullOrEmpty(refreshTokenRequestDTO.refreshToken))
+                        { return null; }
+                var (IsValid, UserId, TokenFamilyId, TokenReused)=await _tokenService.ValidateRefreshTokenAsync(refreshTokenRequestDTO.refreshToken);
+                if(TokenReused)
+                { return null; }
+                if(!IsValid||string.IsNullOrEmpty(UserId)||string.IsNullOrEmpty(TokenFamilyId))
+                { return null; }
+                var user = await _db.ApplicationUsers.FindAsync(UserId);
+                if (user == null) { return null; }
+
+                await _tokenService.RevokeRefreshTokenAsync(refreshTokenRequestDTO.refreshToken);
+
+                var token = await _tokenService.GeneratejwtTokenAsync(user);
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var jwtToken = tokenHandler.ReadJwtToken(token);
+                var refreshToken = await _tokenService.GenerateRefreshTokenAsync();
+                var refreshTokenExpriy = DateTime.UtcNow.AddMinutes(5);
+                await _tokenService.SaveRefreshTokenAsync(user.Id,TokenFamilyId , refreshToken, refreshTokenExpriy);
+                TokenDTO TokenResponseDTo = new TokenDTO
                 {
-                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                    new Claim(ClaimTypes.Name, user.Name),
-                    new Claim(ClaimTypes.Email, user.Email),
-                    new Claim(ClaimTypes.Role, roles.FirstOrDefault()),
+                    AccessToken = token,
+                    RefreshToken = refreshToken,
+                    ExpiresAt  =jwtToken.ValidTo,
+                };
 
-                }),
-                Expires = DateTime.UtcNow.AddDays(7),
-                SigningCredentials=new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature),
-            };
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var token = tokenHandler.CreateToken(tokenDiscriptor);
-            return tokenHandler.WriteToken(token);
+
+                return TokenResponseDTo;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Unexpected error occured durin  refresh token", ex);
+            }
+
         }
-
 
 
     }

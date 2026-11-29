@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using RoyalVilla_Api.Data.Models;
+using RoyalVilla_Api.Models;
 
 namespace RoyalVilla_Api.Data
 {
@@ -10,6 +10,7 @@ namespace RoyalVilla_Api.Data
              public DbSet<User> Users { get; set; }
         public DbSet<ApplicationUser> ApplicationUsers { get; set; }
              public DbSet<VillaAmenities> villaAmenities { get; set; }
+             public DbSet<RefreshToken> RefreshTokens { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
